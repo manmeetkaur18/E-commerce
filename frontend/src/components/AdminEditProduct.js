@@ -1,15 +1,14 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
 import { CgClose } from "react-icons/cg";
-import productCategory from '../helpers/productCategory';
 import { FaCloudUploadAlt } from "react-icons/fa";
+import { MdDelete } from "react-icons/md";
+import productCategory from '../helpers/productCategory';
 import uploadImage from '../helpers/uploadImage';
 import DisplayImage from './DisplayImage';
-import { MdDelete } from "react-icons/md";
 import SummaryApi from '../common';
 import { toast } from 'react-toastify';
 
 const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
-
   const [data, setData] = useState({
     ...productData,
     productImage: productData?.productImage || [],
@@ -26,12 +25,18 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
   const handleUploadProduct = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    
-    const uploadResponse = await uploadImage(file);
-    setData(prev => ({
-      ...prev,
-      productImage: [...prev.productImage, uploadResponse.url],
-    }));
+
+    try {
+      const uploadResponse = await uploadImage(file);
+      if (!uploadResponse?.url) throw new Error("Upload failed");
+      setData(prev => ({
+        ...prev,
+        productImage: [...prev.productImage, uploadResponse.url],
+      }));
+    } catch (err) {
+      console.error(err);
+      toast.error("Image upload failed!");
+    }
   };
 
   const handleDeleteProductImage = (index) => {
@@ -42,26 +47,31 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const response = await fetch(SummaryApi.updateProduct.url, {
-      method: SummaryApi.updateProduct.method,
-      credentials: 'include',
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(data),
-    });
+    try {
+      const response = await fetch(SummaryApi.updateProduct.url, {
+        method: SummaryApi.updateProduct.method.toUpperCase(),
+        credentials: 'include', // Make sure backend supports this
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-    const responseData = await response.json();
+      const responseData = await response.json();
 
-    if (responseData.success) {
-      toast.success(responseData?.message);
-      onClose();
-      fetchdata();
-    } else if (responseData.error) {
-      toast.error(responseData?.message);
+      if (response.ok && responseData.success) {
+        toast.success(responseData.message || "Product updated successfully!");
+        onClose();
+        fetchdata();
+      } else {
+        toast.error(responseData.message || "Failed to update product");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Something went wrong. Please try again!");
     }
   };
 
   return (
-    <div className='fixed w-full h-full bg-slate-200 bg-opacity-35 top-0 left-0 flex justify-center items-center'>
+    <div className='fixed w-full h-full bg-slate-200 bg-opacity-35 top-0 left-0 flex justify-center items-center z-50'>
       <div className='bg-white p-4 rounded w-full max-w-2xl max-h-[80%] overflow-hidden'>
 
         <div className='flex justify-between items-center pb-3'>
@@ -74,19 +84,25 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
         <form className='grid p-4 gap-2 overflow-y-scroll h-full' onSubmit={handleSubmit}>
           
           <label htmlFor='productName'>Product Name :</label>
-          <input type='text' id='productName' name='productName'
-            value={data.productName} onChange={handleOnChange}
-            className='p-2 bg-slate-100 border rounded' required />
+          <input
+            type='text' id='productName' name='productName'
+            value={data.productName || ''} onChange={handleOnChange}
+            className='p-2 bg-slate-100 border rounded' required
+          />
 
           <label htmlFor='brandName' className='mt-3'>Brand Name :</label>
-          <input type='text' id='brandName' name='brandName'
-            value={data.brandName} onChange={handleOnChange}
-            className='p-2 bg-slate-100 border rounded' required />
+          <input
+            type='text' id='brandName' name='brandName'
+            value={data.brandName || ''} onChange={handleOnChange}
+            className='p-2 bg-slate-100 border rounded' required
+          />
 
           <label htmlFor='category' className='mt-3'>Category :</label>
-          <select name='category' required
-            value={data.category} onChange={handleOnChange}
-            className='p-2 bg-slate-100 border rounded'>
+          <select
+            name='category' required
+            value={data.category || ''} onChange={handleOnChange}
+            className='p-2 bg-slate-100 border rounded'
+          >
             <option value="">Select Category</option>
             {productCategory.map((cat, i) =>
               <option key={cat.value + i} value={cat.value}>{cat.label}</option>
@@ -106,17 +122,20 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
           </label>
 
           <div className='flex gap-2 flex-wrap'>
-            {data.productImage.length > 0 ? (
+            {data.productImage?.length > 0 ? (
               data.productImage.map((img, index) => (
-                <div key={index} className='relative group'>
-                  <img src={img} alt="Product"
+                <div key={img + index} className='relative group'>
+                  <img
+                    src={img} alt="Product"
                     width={80} height={80}
                     className='bg-slate-100 border cursor-pointer'
                     onClick={() => { setOpenFullScreenImage(true); setFullScreenImage(img); }}
                   />
-                  <button type="button"
+                  <button
+                    type="button"
                     className='absolute bottom-0 right-0 p-1 text-white bg-red-600 rounded-full hidden group-hover:block'
-                    onClick={() => handleDeleteProductImage(index)}>
+                    onClick={() => handleDeleteProductImage(index)}
+                  >
                     <MdDelete />
                   </button>
                 </div>
@@ -127,21 +146,27 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
           </div>
 
           <label htmlFor='price' className='mt-3'>Price :</label>
-          <input type='number' name='price' id='price'
-            value={data.price} onChange={handleOnChange}
-            className='p-2 bg-slate-100 border rounded' required />
+          <input
+            type='number' name='price' id='price'
+            value={data.price || ''} onChange={handleOnChange}
+            className='p-2 bg-slate-100 border rounded' required
+          />
 
           <label htmlFor='sellingPrice' className='mt-3'>Selling Price :</label>
-          <input type='number' name='sellingPrice' id='sellingPrice'
-            value={data.sellingPrice} onChange={handleOnChange}
-            className='p-2 bg-slate-100 border rounded' required />
+          <input
+            type='number' name='sellingPrice' id='sellingPrice'
+            value={data.sellingPrice || ''} onChange={handleOnChange}
+            className='p-2 bg-slate-100 border rounded' required
+          />
 
           <label htmlFor='description' className='mt-3'>Description :</label>
-          <textarea name='description' value={data.description}
+          <textarea
+            name='description' value={data.description || ''}
             onChange={handleOnChange}
-            className='h-28 bg-slate-100 border p-1 resize-none' />
+            className='h-28 bg-slate-100 border p-1 resize-none'
+          />
 
-          <button className='px-3 py-2 bg-red-600 text-white hover:bg-red-700 mt-4'>
+          <button type="submit" className='px-3 py-2 bg-red-600 text-white hover:bg-red-700 mt-4'>
             Update Product
           </button>
         </form>
@@ -154,4 +179,4 @@ const AdminEditProduct = ({ onClose, productData, fetchdata }) => {
   )
 }
 
-export default AdminEditProduct
+export default AdminEditProduct;

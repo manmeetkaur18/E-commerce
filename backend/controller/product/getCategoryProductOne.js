@@ -2,24 +2,26 @@ import productModel from "../../models/productModel.js";
 
 const getCategoryProduct = async (req, res) => {
   try {
+    // Fetch all distinct categories
     const categories = await productModel.distinct("category");
-    
-    const products = await Promise.all(
-      categories.map(async (category) => {
-        return await productModel.findOne({ category });
-      })
-    );
 
-    const filteredProducts = products.filter(Boolean); // remove nulls if any
+    // Get one product per category (latest created)
+    const products = await productModel.aggregate([
+      { $match: { category: { $in: categories } } },
+      { $sort: { createdAt: -1 } },  // optional: latest first
+      { $group: { _id: "$category", doc: { $first: "$$ROOT" } } },
+      { $replaceRoot: { newRoot: "$doc" } }
+    ]);
 
     return res.json({
-      message: "Category-wise sample products",
-      data: filteredProducts,
+      message: "Category-wise sample products fetched successfully",
+      data: products,
       success: true,
       error: false
     });
 
   } catch (err) {
+    console.error("Get Category Product Error:", err.message);
     return res.status(500).json({
       message: err.message || "Server error fetching category data",
       error: true,

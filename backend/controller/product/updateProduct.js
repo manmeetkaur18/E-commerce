@@ -3,24 +3,37 @@ import productModel from "../../models/productModel.js";
 
 const updateProductController = async (req, res) => {
   try {
-    if (!uploadProductPermission(req.userId)) {
-      throw new Error("Permission denied");
+    const userId = req.userId;
+    if (!uploadProductPermission(userId)) {
+      return res.status(403).json({
+        message: "Permission denied",
+        success: false,
+        error: true,
+      });
     }
 
-    const { _id, ...resBody } = req.body;
+    const { _id, ...updateFields } = req.body;
 
     if (!_id) {
-      throw new Error("Product ID is required");
+      return res.status(400).json({
+        message: "Product ID (_id) is required",
+        success: false,
+        error: true,
+      });
     }
 
     const updatedProduct = await productModel.findByIdAndUpdate(
       _id,
-      resBody,
-      { new: true } // return updated product instead of old one
+      updateFields,
+      { new: true }
     );
 
     if (!updatedProduct) {
-      throw new Error("Product not found");
+      return res.status(404).json({
+        message: "Product not found",
+        success: false,
+        error: true,
+      });
     }
 
     return res.json({
@@ -31,10 +44,11 @@ const updateProductController = async (req, res) => {
     });
 
   } catch (err) {
-    return res.status(400).json({
-      message: err.message || "Something went wrong",
-      error: true,
+    console.error("Update Product Error:", err.message);
+    return res.status(500).json({
+      message: err.message || "Internal Server Error",
       success: false,
+      error: true,
     });
   }
 };

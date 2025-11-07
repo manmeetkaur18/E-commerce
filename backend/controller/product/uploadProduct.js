@@ -3,27 +3,31 @@ import productModel from "../../models/productModel.js";
 
 const UploadProductController = async (req, res) => {
   try {
-    const sessionUserId = req.userId;
+    const userId = req.userId;
 
-    if (!uploadProductPermission(sessionUserId)) {
-      throw new Error("Permission denied");
+    if (!uploadProductPermission(userId)) {
+      return res.status(403).json({
+        message: "Permission denied",
+        success: false,
+        error: true,
+      });
     }
 
-    const newProduct = new productModel(req.body);
-    const savedProduct = await newProduct.save();
+    const product = new productModel(req.body);
+    const savedProduct = await product.save();
 
-    return res.status(201).json({
+    res.status(201).json({
       message: "Product uploaded successfully",
-      error: false,
-      success: true,
       data: savedProduct,
+      success: true,
+      error: false,
     });
 
   } catch (err) {
-    return res.status(400).json({
-      message: err.message || "Something went wrong",
-      error: true,
+    return res.status(500).json({
+      message: err.message || "Internal Server Error",
       success: false,
+      error: true,
     });
   }
 };

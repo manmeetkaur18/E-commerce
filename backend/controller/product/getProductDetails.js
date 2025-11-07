@@ -30,8 +30,9 @@ const getProductDetails = async (req, res) => {
     });
 
   } catch (err) {
+    console.error("Get Product Details Error:", err.message);
     return res.status(500).json({
-      message: err?.message || "Something went wrong",
+      message: err.message || "Something went wrong",
       error: true,
       success: false
     });

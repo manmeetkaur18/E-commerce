@@ -12,7 +12,7 @@ const searchProduct = async (req, res) => {
       });
     }
 
-    const regex = new RegExp(query, "i"); // removed invalid 'g' argument
+    const regex = new RegExp(query, "i"); // case-insensitive search
 
     const products = await productModel.find({
       $or: [
@@ -23,12 +23,13 @@ const searchProduct = async (req, res) => {
 
     return res.json({
       data: products,
-      message: "Search Product list",
+      message: "Search product list fetched successfully",
       error: false,
       success: true,
     });
 
   } catch (err) {
+    console.error("Search Product Error:", err.message);
     return res.status(500).json({
       message: err.message || "Something went wrong",
       error: true,

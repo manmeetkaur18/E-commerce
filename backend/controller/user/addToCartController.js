@@ -1,4 +1,5 @@
 import addToCartModel from "../../models/cartProduct.js";
+import productModel from "../../models/productModel.js";
 
 const addToCartController = async (req, res) => {
   try {
@@ -7,43 +8,48 @@ const addToCartController = async (req, res) => {
 
     if (!productId) {
       return res.status(400).json({
-        message: "Product ID is required",
+        message: "Product ID required",
         success: false,
-        error: true
+        error: true,
       });
     }
 
-    // ✅ Check product only for current user
-    const existingItem = await addToCartModel.findOne({ productId, userId });
+    const productExists = await productModel.findById(productId);
+    if (!productExists) {
+      return res.status(404).json({
+        message: "Product does not exist",
+        success: false,
+        error: true,
+      });
+    }
 
+    const existingItem = await addToCartModel.findOne({ productId, userId });
     if (existingItem) {
-      return res.json({
+      return res.status(409).json({
         message: "Product already exists in cart",
         success: false,
-        error: true
+        error: true,
       });
     }
 
-    const newItem = new addToCartModel({
+    const savedItem = await addToCartModel.create({
       productId,
       userId,
-      quantity: 1
+      quantity: 1,
     });
 
-    const savedItem = await newItem.save();
-
-    return res.json({
+    return res.status(201).json({
       data: savedItem,
       message: "Product added to cart",
       success: true,
-      error: false
+      error: false,
     });
 
   } catch (err) {
     return res.status(500).json({
-      message: err.message || "Error adding product to cart",
+      message: err.message,
+      success: false,
       error: true,
-      success: false
     });
   }
 };
